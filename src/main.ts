@@ -5,7 +5,6 @@ import { createGame } from './simulation/createGame';
 import { CATALOG } from './content/coreContent';
 import { addTestFunds, buyCookingUpgrade, buyRecipe, buyWaiterUpgrade, expandRestaurant, hireChef, hireWaiter, increaseGuestLimit } from './simulation/shop';
 import { claimCalendarReward } from './simulation/calendar';
-import { purchaseFurnitureBatch } from './simulation/inventory';
 import { buyOrApplyDoor, buyOrApplyFloor, buyOrApplyWallpaper, removeDoorPattern, removeFloor, removeWallpaper } from './simulation/decorations';
 import { applyFurnitureSkin, buyFurnitureSkin, buyLoyaltyItem, buyPainting, removePainting } from './simulation/catalogDecorations';
 import { floorPatternById } from './content/floors';
@@ -177,12 +176,9 @@ const shop = createShopPanel({
     hud.notify(`${item.name}: терпение гостей +${item.bonus}%`);
   },
   onPlace: (kind: FurnitureKind, quantity: number) => {
-    const result = purchaseFurnitureBatch(state, kind, quantity);
-    if (!result.ok) return;
-    storage.save(state);
     closePanels();
     world?.setPlacementMode(kind);
-    hud.setPlacement(`${CATALOG[kind].name} · следующий покупается автоматически`);
+    hud.setPlacement(`${CATALOG[kind].name} · кликните на клетку для размещения`);
   },
   onMoveDoor: () => {
     closePanels();

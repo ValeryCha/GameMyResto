@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { DISHES } from '../content/dishes';
-import { moveDoor, moveFurniture, removeFurniture, rotateFurniture } from '../simulation/commands';
-import { placePurchasedFurniture, purchaseFurnitureBatch } from '../simulation/inventory';
+import { moveDoor, moveFurniture, placeFurniture, removeFurniture, rotateFurniture } from '../simulation/commands';
 import { advanceSimulation } from '../simulation/tick';
 import { furnitureCells } from '../simulation/grid';
 import type { FurnitureKind, GameState } from '../simulation/types';
@@ -682,19 +681,12 @@ export class RestaurantWorld {
     }
     const point = this.gridFromPointer(event);
     if (!point) return;
-    const result = this.doorMoveMode ? moveDoor(this.state, point) : placePurchasedFurniture(this.state, this.placementKind!, point);
+    const result = this.doorMoveMode ? moveDoor(this.state, point) : placeFurniture(this.state, this.placementKind!, point);
     if (!result.ok) {
       this.callbacks.onPlacementError(result.reason ?? 'Нельзя разместить здесь');
       return;
     }
-    if (!this.doorMoveMode && this.placementKind && (this.state.furnitureInventory[this.placementKind] ?? 0) < 1) {
-      const refill = purchaseFurnitureBatch(this.state, this.placementKind, 1);
-      if (refill.ok) this.callbacks.onPlacementProgress(this.placementKind);
-      else {
-        this.cancelPlacement();
-        this.callbacks.onPlacementEnd();
-      }
-    } else if (this.doorMoveMode || !this.placementKind) {
+    if (this.doorMoveMode) {
       this.cancelPlacement();
       this.callbacks.onPlacementEnd();
     }
