@@ -33,20 +33,38 @@
 
 ## 2. Текущее состояние (на конец 2026-11-25, после LOGIC-9 A1)
 
+## 2. Текущее состояние (на конец 2026-11-30)
+
 | Ветка | Коммит | Статус |
 |---|---|---|
-| main | 0e72565 | ✅ HEAD, merge LOGIC-9 A1, запушен |
-| origin/main | 0e72565 | ✅ sync |
-| archive/logic-8.4.1-chef-station | 65fab54 | ✅ тег |
-| archive/fix-chef-3x3-diagnostic | 0f12631 | ✅ тег |
-| archive/visual-8.5-stove-burners | c82b9e5 | ✅ тег |
-| archive/logic-9-waiter-bottleneck | a38c9b0 | ✅ тег |
+| main | c5e61fe | ✅ HEAD, merge TECH-1 + TECH-1b v2 |
+| origin/main | c5e61fe | ✅ sync |
+| archive/* (14) | см. `git tag` | архивы (tech-2, tech-1, tech-1b-v2, logic-*, visual-*) |
 | master | 0bf062a | реликт (backlog) |
 
-**Тесты:** unit **382/382**, e2e **53/53**, build ✅ (exit 0).
-**`git status`:** на main, clean, ahead 0.
+**Тесты:** unit **389/389**, e2e **55/55**, build ✅.
+**`git status`:** clean, main = origin.
 
 ## 3. Что сделано по сессиям
+
+### 2026-11-30 — TECH-1 + TECH-1b v2 (закрыты, `c5e61fe`)
+
+**TECH-1** (7 unit в `tests/commands.test.ts`): place/move/rotate/remove для
+table/counter/plant/chair — gap-покрытие `FurnitureKind × операция`.
+
+**TECH-1b v2** — fix double charge:
+- Симптом: 1 клик магазина + 1 canvas = **−200** за стол ценой 100 (refill
+  `purchaseFurnitureBatch` на каждом размещении).
+- Fix A (убрать refill + `placePurchasedFurniture` → сломал pacing, 5 e2e) —
+  **отброшен** (тег `archive/tech-1-furniture-tests` = старый коммит).
+- Fix B (правильный, `c29ccf8`):
+  - `main.ts onPlace` — **не покупает**, только `setPlacementMode`
+  - `RestaurantWorld.ts` canvas → `placeFurniture` (commands.ts, списывает)
+  - refill **убран** полностью
+  - `staff-placement-pacing` 775→850, `ai.spec` 500→800 (+300 = убранный refill)
+- Файлы: `src/main.ts`, `src/render3d/RestaurantWorld.ts`, `e2e/ai.spec.ts`,
+  `e2e/staff-placement-pacing.spec.ts`
+- 2 e2e `furniture-purchase` (900/700), `shop.spec` (900/700/625)
 
 ### 2026-11-25 — LOGIC-9 A1 (закрыт, `0e72565`)
 
@@ -114,10 +132,13 @@ TECH-3 → TECH-2 → TECH-1 → TECH-5.1
 | 1–7 | 8.1–8.4.1 + fix-balance | ✅ |
 | 8 | VISUAL-8.5 (4 конфорки) | ✅ f8266a3 |
 | 9 | **LOGIC-9 A1** (waiter queue) | ✅ 0e72565 |
-| 10 | **TECH-3** (`catalog-decorations.spec.ts`, разобрать `4394b2d`) | **← следующая** |
-| 11–13 | TECH-2 → TECH-1 → TECH-5.1 | ожидает |
-| 14 | LOGIC-10 (eating time / table turnover) | backlog, опционально |
-| 15 | Пакетная чистка веток | отложено |
+| 10 | TECH-3 (catalog-decorations) | ✅ 2026-11-25 docs-only (4394b2d = fix) |
+| 11 | TECH-2 (waitForTimeout) | ✅ b5685c9 |
+| 12 | **TECH-1 + TECH-1b v2** (furniture) | ✅ c5e61fe |
+| 13 | **TECH-5.1** (e2e плотной планировки) | ← следующий / бэклог |
+| 14 | Ф5 (повар без заказов не на станции) | техдолг |
+| 15 | **Ф6 пакетная чистка веток** | ← можно сразу |
+| 16 | LOGIC-10 (eating time) | по просьбе |
 
 ## 6. LOGIC-8.4.1 — ЗАКРЫТ (a3b37cc)
 
@@ -209,6 +230,19 @@ if (order.state === 'takingOrder') {
 42. **`stoveBurners` ≠ фактическая загрузка конфорок.** При 3 плитах лимит 4 конфорки на повара, но фактически горит 1–3, потому что официант принимает 1 заказ за цикл, а отдаёт 4 (handoff). VISUAL-8.5 визуал корректен (огонь там, где готовится), но 4-я конфорка редко достижима — это waiter bottleneck (LOGIC-9), не баг визуала.
 43. **Bottleneck смещается после фикса.** После устранения waiter bottleneck (cycle 13.7→4.6, throughput ×3) throughput упёрся в столы (F5=91%, eatTime≈98 тиков). Перед следующим фиксом — повторить метрики: следующий bottleneck может быть другим. Подтверждено на LOGIC-9 A1.
 44. **LOGIC-9 A1 — «мгновенный waitingCook».** Официант принял заказ → сразу `waitingCook` без похода к повару. Повар подхватывает через `pickLeastLoadedChef` в `updateKitchenOrders`. Handoff-блок в `updateChef` — fallback для старых сейвов (dead-code после A1, безопасен). Не удалять без проверки старых сейвов.
+45. **`git checkout archive/X -- files` в detached HEAD** — создаёт коммит
+    **поверх тега** (fix A внутри). Не мержить. Проверять `git log --graph`.
+    Если случайно — `git checkout -B <branch> <clean-base>` + `cherry-pick`
+    только нужных файлов.
+46. **Refill ≠ pacing.** UX «поставить серию» = placement mode открыт, пока
+    inv > 0. Fix A убрал refill + `placePurchasedFurniture` — сломал pacing.
+    Правильно: `onPlace` не покупает, canvas `placeFurniture` списывает,
+    refill не нужен.
+47. **Fix меняет числа e2e системно.** Refill убран → +100 за размещение.
+    `ai.spec` 500→800, `staff-placement-pacing` 775→850. Пересчитывать **все**
+    ассерты на `coins`, не только очевидные.
+48. **`<merge-sha>` — placeholder, не команда.** SHA из `git push` вывода
+    (`b5685c9..c5e61fe`) или `git log --oneline -1` после merge.
 
 ## 9. Что НЕ трогать без подтверждения
 
