@@ -32,7 +32,7 @@ test('гость садится на стул, получает суп и вып
     if (placed) break;
   }
   await page.getByRole('button', { name: 'Готово', exact: true }).click();
-  await expect(hud).toContainText('Монеты: 500');
+  await expect(hud).toContainText('Монеты: 800');
 
   await page.getByRole('button', { name: 'Прогресс', exact: true }).click();
   const starterProgress = page.getByLabel('Прогресс ресторана');
@@ -51,7 +51,7 @@ test('гость садится на стул, получает суп и вып
     const text = await hud.textContent();
     const match = text?.match(/Монеты: (\d+)/);
     const coins = match ? parseInt(match[1], 10) : 0;
-    return coins >= 568 && coins <= 576;
+    return coins >= 868 && coins <= 876;
   }, { timeout: 65_000, message: 'Ожидались монеты 568–576 (пик ×1.5, 1–2 гостя)' }).toBe(true);
   const toast = page.getByLabel('Уведомление о прогрессе');
   await expect(toast).toBeVisible();
@@ -69,7 +69,7 @@ test('гость садится на стул, получает суп и вып
     const text = await page.getByTestId('menu-balance').textContent();
     const match = text?.match(/Текущий баланс: (\d+) монет/);
     const coins = match ? parseInt(match[1], 10) : 0;
-    return coins >= 568 && coins <= 576;
+    return coins >= 868 && coins <= 876;
   }, { message: 'Ожидался баланс меню 568–576 монет' }).toBe(true);
   await page.getByRole('button', { name: 'Играть' }).click();
   await expect(page.getByLabel('Уведомление о прогрессе')).toBeHidden();

@@ -12,13 +12,13 @@ test('непрерывная установка автоматически до�
   await page.locator('[data-shop-category="hall"]').click();
   await shop.getByRole('button', { name: 'Стул — 75 монет' }).click();
   for (const position of [{ x: 685, y: 354 }, { x: 735, y: 385 }]) await canvas.click({ position });
-  await expect(page.getByText(/следующий покупается автоматически/)).toBeVisible();
-  await expect(page.getByTestId('hud-status')).toContainText('Монеты: 775');
+  await expect(page.getByText(/кликните на клетку/)).toBeVisible();
+  await expect(page.getByTestId('hud-status')).toContainText('Монеты: 850');
   await page.getByRole('button', { name: 'Готово', exact: true }).click();
   await expect(page.getByText(/Выберите клетку/)).toBeHidden();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('moy-restoran:primary')!).state);
-  expect(saved.coins).toBe(775);
-  expect(saved.furnitureInventory.chair).toBe(1);
+  expect(saved.coins).toBe(850);
+  expect(saved.furnitureInventory.chair ?? 0).toBe(0);
   expect(saved.furniture.filter((item: { kind: string }) => item.kind === 'chair')).toHaveLength(3);
   await page.reload();
   await page.getByRole('button', { name: 'Играть' }).click();
